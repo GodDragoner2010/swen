@@ -81,6 +81,19 @@ public final class RatingService {
         ratings.delete(ratingId);
     }
 
+    public RatingResponse like(long userId, long ratingId) {
+        Rating rating = requireRating(ratingId);
+        if (rating.userId() == userId) {
+            throw new ForbiddenException("You cannot like your own rating");
+        }
+        if (!ratings.addLike(ratingId, userId)) {
+            throw new ConflictException("You have already liked this rating");
+        }
+        Rating updated = ratings.findById(ratingId).orElse(rating);
+        MediaEntry entry = media.findById(updated.mediaId()).orElse(null);
+        return assembler.ratingResponse(updated, entry, userId, true);
+    }
+
     public RatingResponse confirm(long userId, long ratingId) {
         Rating existing = requireRating(ratingId);
         requireOwner(existing, userId, "You may only confirm your own rating comments");

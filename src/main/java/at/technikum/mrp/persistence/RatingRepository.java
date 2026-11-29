@@ -13,5 +13,11 @@ public interface RatingRepository {
 
     Optional<Rating> findByUserAndMedia(long userId, long mediaId);
 
+    /**
+     * Adds a like by the given user. Returns {@code false} when the user has
+     * already liked the rating (at most one like per user per rating).
+     */
+    boolean addLike(long ratingId, long userId);
+
     void delete(long id);
 }

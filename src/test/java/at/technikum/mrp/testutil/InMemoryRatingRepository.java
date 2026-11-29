@@ -3,12 +3,15 @@ package at.technikum.mrp.testutil;
 import at.technikum.mrp.domain.Rating;
 import at.technikum.mrp.persistence.RatingRepository;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class InMemoryRatingRepository implements RatingRepository {
     private final Map<Long, Rating> byId = new LinkedHashMap<>();
+    private final Set<String> likes = new HashSet<>();
     private long nextId = 1;
 
     @Override
@@ -19,8 +22,19 @@ public final class InMemoryRatingRepository implements RatingRepository {
     }
 
     @Override
+    public boolean addLike(long ratingId, long userId) {
+        Rating rating = byId.get(ratingId);
+        if (rating == null || !likes.add(ratingId + ":" + userId)) {
+            return false;
+        }
+        byId.put(ratingId, rating.withLikeCount(rating.likeCount() + 1));
+        return true;
+    }
+
+    @Override
     public void delete(long id) {
         byId.remove(id);
+        likes.removeIf(key -> key.startsWith(id + ":"));
     }
 
     @Override

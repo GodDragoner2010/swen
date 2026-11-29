@@ -64,6 +64,7 @@ public final class Main {
         router.add("PUT", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::update);
         router.add("DELETE", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::delete);
         router.add("POST", "/api/ratings/{ratingId}/confirm", Router.Access.PROTECTED, ratingController::confirm);
+        router.add("POST", "/api/ratings/{ratingId}/like", Router.Access.PROTECTED, ratingController::like);
 
         ApiServer server = new ApiServer(config.port(), router, authService);
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));

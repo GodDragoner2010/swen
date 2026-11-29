@@ -242,4 +242,49 @@ class RatingServiceTest {
     void deletingUnknownRatingIsNotFound() {
         assertThrows(NotFoundException.class, () -> service.delete(bob.id(), 999));
     }
+
+    @Test
+    void likeAddsLikeAndReturnsUpdatedRating() {
+        RatingResponse created = service.rate(bob.id(), arrival.id(), new RatingInput(5, null));
+
+        RatingResponse liked = service.like(alice.id(), created.id());
+
+        assertEquals(1, liked.likeCount());
+        assertTrue(liked.likedByMe());
+        assertEquals(1, ratings.findById(created.id()).orElseThrow().likeCount());
+    }
+
+    @Test
+    void userCannotLikeOwnRating() {
+        RatingResponse created = service.rate(bob.id(), arrival.id(), new RatingInput(5, null));
+
+        assertThrows(ForbiddenException.class, () -> service.like(bob.id(), created.id()));
+        assertEquals(0, ratings.findById(created.id()).orElseThrow().likeCount());
+    }
+
+    @Test
+    void atMostOneLikePerUserPerRating() {
+        RatingResponse created = service.rate(bob.id(), arrival.id(), new RatingInput(5, null));
+        service.like(alice.id(), created.id());
+
+        assertThrows(ConflictException.class, () -> service.like(alice.id(), created.id()));
+        assertEquals(1, ratings.findById(created.id()).orElseThrow().likeCount());
+    }
+
+    @Test
+    void differentUsersCanLikeTheSameRating() {
+        User carol = users.seed("carol");
+        RatingResponse created = service.rate(bob.id(), arrival.id(), new RatingInput(5, null));
+        service.like(alice.id(), created.id());
+
+        RatingResponse liked = service.like(carol.id(), created.id());
+
+        assertEquals(2, liked.likeCount());
+        assertEquals(2, ratings.findById(created.id()).orElseThrow().likeCount());
+    }
+
+    @Test
+    void likingUnknownRatingIsNotFound() {
+        assertThrows(NotFoundException.class, () -> service.like(alice.id(), 999));
+    }
 }

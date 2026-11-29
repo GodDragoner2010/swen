@@ -69,6 +69,22 @@ public final class JdbcRatingRepository implements RatingRepository {
     }
 
     @Override
+    public boolean addLike(long ratingId, long userId) {
+        return database.inTransaction(connection -> {
+            String sql = """
+                    INSERT INTO rating_likes (rating_id, user_id)
+                    VALUES (?, ?)
+                    ON CONFLICT DO NOTHING
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setLong(1, ratingId);
+                statement.setLong(2, userId);
+                return statement.executeUpdate() > 0;
+            }
+        });
+    }
+
+    @Override
     public void delete(long id) {
         database.inTransaction(connection -> {
             String sql = "DELETE FROM ratings WHERE id = ?";

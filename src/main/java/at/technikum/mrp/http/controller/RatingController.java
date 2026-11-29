@@ -26,6 +26,13 @@ public final class RatingController {
         return HttpResponse.noContent();
     }
 
+    public HttpResponse like(RequestContext context) {
+        return HttpResponse.ok(ratingService.like(
+                context.requireUserId(),
+                context.pathLong("ratingId")
+        ));
+    }
+
     public HttpResponse confirm(RequestContext context) {
         return HttpResponse.ok(ratingService.confirm(
                 context.requireUserId(),
