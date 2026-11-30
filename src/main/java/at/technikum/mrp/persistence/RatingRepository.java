@@ -2,6 +2,7 @@ package at.technikum.mrp.persistence;
 
 import at.technikum.mrp.domain.Rating;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface RatingRepository {
@@ -12,6 +13,8 @@ public interface RatingRepository {
     Optional<Rating> findById(long id);
 
     Optional<Rating> findByUserAndMedia(long userId, long mediaId);
+
+    List<Rating> findAll();
 
     /**
      * Adds a like by the given user. Returns {@code false} when the user has

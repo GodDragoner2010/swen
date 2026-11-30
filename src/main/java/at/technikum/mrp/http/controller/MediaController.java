@@ -4,16 +4,19 @@ import at.technikum.mrp.dto.MediaInput;
 import at.technikum.mrp.dto.RatingInput;
 import at.technikum.mrp.http.HttpResponse;
 import at.technikum.mrp.http.RequestContext;
+import at.technikum.mrp.service.FavoriteService;
 import at.technikum.mrp.service.MediaService;
 import at.technikum.mrp.service.RatingService;
 
 public final class MediaController {
     private final MediaService mediaService;
     private final RatingService ratingService;
+    private final FavoriteService favoriteService;
 
-    public MediaController(MediaService mediaService, RatingService ratingService) {
+    public MediaController(MediaService mediaService, RatingService ratingService, FavoriteService favoriteService) {
         this.mediaService = mediaService;
         this.ratingService = ratingService;
+        this.favoriteService = favoriteService;
     }
 
     public HttpResponse list(RequestContext context) {
@@ -50,5 +53,17 @@ public final class MediaController {
                 context.pathLong("mediaId"),
                 input
         ));
+    }
+
+    public HttpResponse favorite(RequestContext context) {
+        return HttpResponse.ok(favoriteService.add(
+                context.requireUserId(),
+                context.pathLong("mediaId")
+        ));
+    }
+
+    public HttpResponse unfavorite(RequestContext context) {
+        favoriteService.remove(context.requireUserId(), context.pathLong("mediaId"));
+        return HttpResponse.noContent();
     }
 }

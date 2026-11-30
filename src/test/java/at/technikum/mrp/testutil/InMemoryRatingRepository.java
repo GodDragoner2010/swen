@@ -3,7 +3,9 @@ package at.technikum.mrp.testutil;
 import at.technikum.mrp.domain.Rating;
 import at.technikum.mrp.persistence.RatingRepository;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -19,6 +21,11 @@ public final class InMemoryRatingRepository implements RatingRepository {
         Rating saved = rating.withId(nextId++);
         byId.put(saved.id(), saved);
         return saved;
+    }
+
+    @Override
+    public List<Rating> findAll() {
+        return new ArrayList<>(byId.values());
     }
 
     @Override

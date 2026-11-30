@@ -8,6 +8,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public final class JdbcRatingRepository implements RatingRepository {
@@ -65,6 +67,20 @@ public final class JdbcRatingRepository implements RatingRepository {
                 statement.executeUpdate();
             }
             return null;
+        });
+    }
+
+    @Override
+    public List<Rating> findAll() {
+        return database.read(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(SELECT_RATING);
+                 ResultSet result = statement.executeQuery()) {
+                List<Rating> ratings = new ArrayList<>();
+                while (result.next()) {
+                    ratings.add(map(result));
+                }
+                return ratings;
+            }
         });
     }
 

@@ -7,23 +7,28 @@ import at.technikum.mrp.http.controller.AuthController;
 import at.technikum.mrp.http.controller.HealthController;
 import at.technikum.mrp.http.controller.MediaController;
 import at.technikum.mrp.http.controller.RatingController;
+import at.technikum.mrp.http.controller.UserController;
 import at.technikum.mrp.persistence.Database;
+import at.technikum.mrp.persistence.FavoriteRepository;
 import at.technikum.mrp.persistence.MediaRepository;
 import at.technikum.mrp.persistence.RatingRepository;
 import at.technikum.mrp.persistence.SchemaInitializer;
 import at.technikum.mrp.persistence.TokenRepository;
 import at.technikum.mrp.persistence.UserRepository;
+import at.technikum.mrp.persistence.jdbc.JdbcFavoriteRepository;
 import at.technikum.mrp.persistence.jdbc.JdbcMediaRepository;
 import at.technikum.mrp.persistence.jdbc.JdbcRatingRepository;
 import at.technikum.mrp.persistence.jdbc.JdbcTokenRepository;
 import at.technikum.mrp.persistence.jdbc.JdbcUserRepository;
 import at.technikum.mrp.service.AuthService;
+import at.technikum.mrp.service.FavoriteService;
 import at.technikum.mrp.service.MediaAssembler;
 import at.technikum.mrp.service.MediaService;
 import at.technikum.mrp.service.PasswordHasher;
 import at.technikum.mrp.service.Pbkdf2PasswordHasher;
 import at.technikum.mrp.service.RatingService;
 import at.technikum.mrp.service.TokenService;
+import at.technikum.mrp.service.UserService;
 
 import java.time.Duration;
 
@@ -41,6 +46,7 @@ public final class Main {
         UserRepository userRepository = new JdbcUserRepository(database);
         MediaRepository mediaRepository = new JdbcMediaRepository(database);
         RatingRepository ratingRepository = new JdbcRatingRepository(database);
+        FavoriteRepository favoriteRepository = new JdbcFavoriteRepository(database);
         TokenRepository tokenRepository = new JdbcTokenRepository(database);
         PasswordHasher passwordHasher = new Pbkdf2PasswordHasher();
         TokenService tokenService = new TokenService(tokenRepository, config.tokenTtl());
@@ -48,8 +54,12 @@ public final class Main {
         AuthController authController = new AuthController(authService);
         MediaService mediaService = new MediaService(mediaRepository, userRepository, new MediaAssembler());
         RatingService ratingService = new RatingService(mediaRepository, ratingRepository, new MediaAssembler());
-        MediaController mediaController = new MediaController(mediaService, ratingService);
+        UserService userService = new UserService(userRepository);
+        FavoriteService favoriteService = new FavoriteService(mediaRepository, favoriteRepository,
+                ratingRepository, new MediaAssembler());
+        MediaController mediaController = new MediaController(mediaService, ratingService, favoriteService);
         RatingController ratingController = new RatingController(ratingService);
+        UserController userController = new UserController(userService, favoriteService);
 
         Router router = new Router();
         router.add("GET", "/api/health", Router.Access.PUBLIC, new HealthController()::health);
@@ -61,6 +71,9 @@ public final class Main {
         router.add("PUT", "/api/media/{mediaId}", Router.Access.PROTECTED, mediaController::update);
         router.add("DELETE", "/api/media/{mediaId}", Router.Access.PROTECTED, mediaController::delete);
         router.add("POST", "/api/media/{mediaId}/rate", Router.Access.PROTECTED, mediaController::rate);
+        router.add("POST", "/api/media/{mediaId}/favorite", Router.Access.PROTECTED, mediaController::favorite);
+        router.add("DELETE", "/api/media/{mediaId}/favorite", Router.Access.PROTECTED, mediaController::unfavorite);
+        router.add("GET", "/api/users/{userId}/favorites", Router.Access.PROTECTED, userController::favorites);
         router.add("PUT", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::update);
         router.add("DELETE", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::delete);
         router.add("POST", "/api/ratings/{ratingId}/confirm", Router.Access.PROTECTED, ratingController::confirm);
