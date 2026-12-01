@@ -24,6 +24,13 @@ public final class InMemoryRatingRepository implements RatingRepository {
     }
 
     @Override
+    public List<Rating> findByUser(long userId) {
+        return byId.values().stream()
+                .filter(rating -> rating.userId() == userId)
+                .toList();
+    }
+
+    @Override
     public List<Rating> findAll() {
         return new ArrayList<>(byId.values());
     }

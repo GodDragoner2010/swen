@@ -71,6 +71,23 @@ public final class JdbcRatingRepository implements RatingRepository {
     }
 
     @Override
+    public List<Rating> findByUser(long userId) {
+        return database.read(connection -> {
+            String sql = SELECT_RATING + " WHERE r.user_id = ? ORDER BY r.created_at DESC";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setLong(1, userId);
+                try (ResultSet result = statement.executeQuery()) {
+                    List<Rating> ratings = new ArrayList<>();
+                    while (result.next()) {
+                        ratings.add(map(result));
+                    }
+                    return ratings;
+                }
+            }
+        });
+    }
+
+    @Override
     public List<Rating> findAll() {
         return database.read(connection -> {
             try (PreparedStatement statement = connection.prepareStatement(SELECT_RATING);

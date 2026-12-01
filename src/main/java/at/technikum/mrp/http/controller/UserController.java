@@ -1,5 +1,6 @@
 package at.technikum.mrp.http.controller;
 
+import at.technikum.mrp.dto.ProfileUpdateRequest;
 import at.technikum.mrp.http.HttpResponse;
 import at.technikum.mrp.http.RequestContext;
 import at.technikum.mrp.service.FavoriteService;
@@ -12,6 +13,19 @@ public final class UserController {
     public UserController(UserService userService, FavoriteService favoriteService) {
         this.userService = userService;
         this.favoriteService = favoriteService;
+    }
+
+    public HttpResponse profile(RequestContext context) {
+        return HttpResponse.ok(userService.getProfile(context.pathLong("userId")));
+    }
+
+    public HttpResponse updateProfile(RequestContext context) {
+        ProfileUpdateRequest request = context.body(ProfileUpdateRequest.class);
+        return HttpResponse.ok(userService.updateProfile(
+                context.requireUserId(),
+                context.pathLong("userId"),
+                request
+        ));
     }
 
     public HttpResponse favorites(RequestContext context) {

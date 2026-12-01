@@ -54,7 +54,7 @@ public final class Main {
         AuthController authController = new AuthController(authService);
         MediaService mediaService = new MediaService(mediaRepository, userRepository, new MediaAssembler());
         RatingService ratingService = new RatingService(mediaRepository, ratingRepository, new MediaAssembler());
-        UserService userService = new UserService(userRepository);
+        UserService userService = new UserService(userRepository, ratingRepository, favoriteRepository, mediaRepository);
         FavoriteService favoriteService = new FavoriteService(mediaRepository, favoriteRepository,
                 ratingRepository, new MediaAssembler());
         MediaController mediaController = new MediaController(mediaService, ratingService, favoriteService);
@@ -73,6 +73,8 @@ public final class Main {
         router.add("POST", "/api/media/{mediaId}/rate", Router.Access.PROTECTED, mediaController::rate);
         router.add("POST", "/api/media/{mediaId}/favorite", Router.Access.PROTECTED, mediaController::favorite);
         router.add("DELETE", "/api/media/{mediaId}/favorite", Router.Access.PROTECTED, mediaController::unfavorite);
+        router.add("GET", "/api/users/{userId}/profile", Router.Access.PROTECTED, userController::profile);
+        router.add("PUT", "/api/users/{userId}/profile", Router.Access.PROTECTED, userController::updateProfile);
         router.add("GET", "/api/users/{userId}/favorites", Router.Access.PROTECTED, userController::favorites);
         router.add("PUT", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::update);
         router.add("DELETE", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::delete);

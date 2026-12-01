@@ -14,6 +14,8 @@ public interface RatingRepository {
 
     Optional<Rating> findByUserAndMedia(long userId, long mediaId);
 
+    List<Rating> findByUser(long userId);
+
     List<Rating> findAll();
 
     /**

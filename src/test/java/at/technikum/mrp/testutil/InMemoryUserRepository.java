@@ -31,6 +31,22 @@ public final class InMemoryUserRepository implements UserRepository {
     }
 
     @Override
+    public void updateProfile(long id, String email, String favoriteGenre) {
+        User user = byId.get(id);
+        if (user != null) {
+            byId.put(id, new User(
+                    user.id(),
+                    user.username(),
+                    user.passwordHash(),
+                    user.passwordSalt(),
+                    email,
+                    favoriteGenre,
+                    user.createdAt()
+            ));
+        }
+    }
+
+    @Override
     public boolean existsByUsername(String username) {
         return findByUsername(username).isPresent();
     }

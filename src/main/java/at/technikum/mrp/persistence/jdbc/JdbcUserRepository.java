@@ -94,6 +94,20 @@ public final class JdbcUserRepository implements UserRepository {
     }
 
     @Override
+    public void updateProfile(long id, String email, String favoriteGenre) {
+        database.inTransaction(connection -> {
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "UPDATE users SET email = ?, favorite_genre = ? WHERE id = ?")) {
+                statement.setString(1, email);
+                statement.setString(2, favoriteGenre);
+                statement.setLong(3, id);
+                statement.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    @Override
     public boolean existsByUsername(String username) {
         return database.read(connection -> {
             try (PreparedStatement statement = connection.prepareStatement(

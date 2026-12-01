@@ -12,4 +12,6 @@ public interface UserRepository {
     Optional<User> findByUsername(String username);
 
     boolean existsByUsername(String username);
+
+    void updateProfile(long id, String email, String favoriteGenre);
 }
