@@ -4,14 +4,17 @@ import at.technikum.mrp.dto.ProfileUpdateRequest;
 import at.technikum.mrp.http.HttpResponse;
 import at.technikum.mrp.http.RequestContext;
 import at.technikum.mrp.service.FavoriteService;
+import at.technikum.mrp.service.RatingService;
 import at.technikum.mrp.service.UserService;
 
 public final class UserController {
     private final UserService userService;
+    private final RatingService ratingService;
     private final FavoriteService favoriteService;
 
-    public UserController(UserService userService, FavoriteService favoriteService) {
+    public UserController(UserService userService, RatingService ratingService, FavoriteService favoriteService) {
         this.userService = userService;
+        this.ratingService = ratingService;
         this.favoriteService = favoriteService;
     }
 
@@ -26,6 +29,12 @@ public final class UserController {
                 context.pathLong("userId"),
                 request
         ));
+    }
+
+    public HttpResponse ratings(RequestContext context) {
+        long userId = context.pathLong("userId");
+        userService.requireUser(userId);
+        return HttpResponse.ok(ratingService.history(userId, context.requireUserId()));
     }
 
     public HttpResponse favorites(RequestContext context) {

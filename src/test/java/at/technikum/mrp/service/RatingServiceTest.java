@@ -4,6 +4,7 @@ import at.technikum.mrp.domain.MediaEntry;
 import at.technikum.mrp.domain.MediaType;
 import at.technikum.mrp.domain.Rating;
 import at.technikum.mrp.domain.User;
+import at.technikum.mrp.dto.RatingHistoryResponse;
 import at.technikum.mrp.dto.RatingInput;
 import at.technikum.mrp.dto.RatingResponse;
 import at.technikum.mrp.testutil.InMemoryMediaRepository;
@@ -12,6 +13,9 @@ import at.technikum.mrp.testutil.InMemoryUserRepository;
 import at.technikum.mrp.testutil.TestFixtures;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -286,5 +290,77 @@ class RatingServiceTest {
     @Test
     void likingUnknownRatingIsNotFound() {
         assertThrows(NotFoundException.class, () -> service.like(alice.id(), 999));
+    }
+
+    @Test
+    void historyReturnsOnlyRatingsOfTheGivenUser() {
+        service.rate(bob.id(), arrival.id(), new RatingInput(5, null));
+        MediaEntry dune = media.create(TestFixtures.media(0, "Dune", MediaType.MOVIE, 2021, 12,
+                alice.id(), "sci-fi"));
+        service.rate(alice.id(), dune.id(), new RatingInput(4, null));
+
+        List<RatingHistoryResponse> history = service.history(bob.id(), bob.id());
+
+        assertEquals(1, history.size());
+        assertEquals(arrival.id(), history.get(0).mediaId());
+    }
+
+    @Test
+    void historyIncludesMediaAndRatingFields() {
+        service.rate(bob.id(), arrival.id(), new RatingInput(5, "Great"));
+
+        List<RatingHistoryResponse> history = service.history(bob.id(), bob.id());
+
+        assertEquals(1, history.size());
+        RatingHistoryResponse entry = history.get(0);
+        assertTrue(entry.id() > 0);
+        assertEquals(arrival.id(), entry.mediaId());
+        assertEquals("Arrival", entry.mediaTitle());
+        assertEquals("movie", entry.mediaType());
+        assertEquals(5, entry.stars());
+        assertEquals("Great", entry.comment());
+        assertFalse(entry.commentConfirmed());
+        assertNotNull(entry.createdAt());
+        assertNotNull(entry.updatedAt());
+        assertEquals(0, entry.likeCount());
+    }
+
+    @Test
+    void historyReturnsEmptyListWhenUserHasNoRatings() {
+        assertTrue(service.history(bob.id(), bob.id()).isEmpty());
+    }
+
+    @Test
+    void historyShowsOwnUnconfirmedCommentButHidesItFromOthers() {
+        service.rate(bob.id(), arrival.id(), new RatingInput(5, "Great"));
+
+        assertEquals("Great", service.history(bob.id(), bob.id()).get(0).comment());
+        assertNull(service.history(bob.id(), alice.id()).get(0).comment());
+    }
+
+    @Test
+    void historyIncludesLikeCount() {
+        RatingResponse created = service.rate(bob.id(), arrival.id(), new RatingInput(5, null));
+        service.like(alice.id(), created.id());
+
+        List<RatingHistoryResponse> history = service.history(bob.id(), bob.id());
+
+        assertEquals(1, history.get(0).likeCount());
+    }
+
+    @Test
+    void historyReturnsNewestRatingsFirst() {
+        Instant older = TestFixtures.NOW;
+        Instant newer = TestFixtures.NOW.plusSeconds(3600);
+        ratings.create(new Rating(0, bob.id(), arrival.id(), 3, null, true, older, older, 0));
+        MediaEntry dune = media.create(TestFixtures.media(0, "Dune", MediaType.MOVIE, 2021, 12,
+                alice.id(), "sci-fi"));
+        ratings.create(new Rating(0, bob.id(), dune.id(), 4, null, true, newer, newer, 0));
+
+        List<RatingHistoryResponse> history = service.history(bob.id(), bob.id());
+
+        assertEquals(2, history.size());
+        assertEquals(dune.id(), history.get(0).mediaId());
+        assertEquals(arrival.id(), history.get(1).mediaId());
     }
 }

@@ -5,6 +5,7 @@ import at.technikum.mrp.domain.MediaEntry;
 import at.technikum.mrp.domain.Rating;
 import at.technikum.mrp.dto.MediaDetailResponse;
 import at.technikum.mrp.dto.MediaSummaryResponse;
+import at.technikum.mrp.dto.RatingHistoryResponse;
 import at.technikum.mrp.dto.RatingResponse;
 import at.technikum.mrp.util.Format;
 
@@ -101,6 +102,21 @@ public final class MediaAssembler {
                 Format.iso(rating.updatedAt()),
                 rating.likeCount(),
                 likedByMe
+        );
+    }
+
+    public RatingHistoryResponse ratingHistory(Rating rating, MediaEntry media, long viewerId) {
+        return new RatingHistoryResponse(
+                rating.id(),
+                rating.mediaId(),
+                media == null ? null : media.title(),
+                media == null ? null : media.mediaType().jsonValue(),
+                rating.stars(),
+                rating.commentVisibleTo(viewerId) ? rating.comment() : null,
+                rating.commentConfirmed(),
+                Format.iso(rating.createdAt()),
+                Format.iso(rating.updatedAt()),
+                rating.likeCount()
         );
     }
 

@@ -4,6 +4,7 @@ import at.technikum.mrp.domain.Rating;
 import at.technikum.mrp.persistence.RatingRepository;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.LinkedHashMap;
@@ -27,6 +28,7 @@ public final class InMemoryRatingRepository implements RatingRepository {
     public List<Rating> findByUser(long userId) {
         return byId.values().stream()
                 .filter(rating -> rating.userId() == userId)
+                .sorted(Comparator.comparing(Rating::createdAt).reversed())
                 .toList();
     }
 

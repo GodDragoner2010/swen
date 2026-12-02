@@ -59,7 +59,7 @@ public final class Main {
                 ratingRepository, new MediaAssembler());
         MediaController mediaController = new MediaController(mediaService, ratingService, favoriteService);
         RatingController ratingController = new RatingController(ratingService);
-        UserController userController = new UserController(userService, favoriteService);
+        UserController userController = new UserController(userService, ratingService, favoriteService);
 
         Router router = new Router();
         router.add("GET", "/api/health", Router.Access.PUBLIC, new HealthController()::health);
@@ -75,6 +75,7 @@ public final class Main {
         router.add("DELETE", "/api/media/{mediaId}/favorite", Router.Access.PROTECTED, mediaController::unfavorite);
         router.add("GET", "/api/users/{userId}/profile", Router.Access.PROTECTED, userController::profile);
         router.add("PUT", "/api/users/{userId}/profile", Router.Access.PROTECTED, userController::updateProfile);
+        router.add("GET", "/api/users/{userId}/ratings", Router.Access.PROTECTED, userController::ratings);
         router.add("GET", "/api/users/{userId}/favorites", Router.Access.PROTECTED, userController::favorites);
         router.add("PUT", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::update);
         router.add("DELETE", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::delete);
