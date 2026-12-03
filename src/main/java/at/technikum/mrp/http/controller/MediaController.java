@@ -1,5 +1,8 @@
 package at.technikum.mrp.http.controller;
 
+import at.technikum.mrp.domain.MediaFilter;
+import at.technikum.mrp.domain.MediaType;
+import at.technikum.mrp.domain.SortBy;
 import at.technikum.mrp.dto.MediaInput;
 import at.technikum.mrp.dto.RatingInput;
 import at.technikum.mrp.http.HttpResponse;
@@ -7,6 +10,7 @@ import at.technikum.mrp.http.RequestContext;
 import at.technikum.mrp.service.FavoriteService;
 import at.technikum.mrp.service.MediaService;
 import at.technikum.mrp.service.RatingService;
+import at.technikum.mrp.service.ValidationException;
 
 public final class MediaController {
     private final MediaService mediaService;
@@ -20,7 +24,37 @@ public final class MediaController {
     }
 
     public HttpResponse list(RequestContext context) {
-        return HttpResponse.ok(mediaService.list());
+        String mediaTypeRaw = firstQuery(context, "mediaType", "type");
+        MediaType mediaType = mediaTypeRaw == null
+                ? null
+                : MediaType.fromString(mediaTypeRaw)
+                .orElseThrow(() -> new ValidationException("mediaType must be movie, series or game"));
+        SortBy sortBy = SortBy.fromString(context.query("sortBy"))
+                .orElseThrow(() -> new ValidationException("sortBy must be title, year or score"));
+        MediaFilter filter = new MediaFilter(
+                context.query("title"),
+                context.query("genre"),
+                mediaType,
+                context.queryInt("releaseYear"),
+                context.queryInt("ageRestriction"),
+                minRating(context),
+                sortBy
+        );
+        return HttpResponse.ok(mediaService.search(filter, context.viewerId()));
+    }
+
+    private static String firstQuery(RequestContext context, String primary, String alias) {
+        String value = context.query(primary);
+        return value != null ? value : context.query(alias);
+    }
+
+    private static Double minRating(RequestContext context) {
+        Double rating = context.queryDouble("rating");
+        if (rating != null) {
+            return rating;
+        }
+        Double minRating = context.queryDouble("minRating");
+        return minRating != null ? minRating : context.queryDouble("minAverageRating");
     }
 
     public HttpResponse create(RequestContext context) {

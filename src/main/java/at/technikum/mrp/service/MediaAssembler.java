@@ -126,4 +126,12 @@ public final class MediaAssembler {
         }
         return Format.round2(ratings.stream().mapToInt(Rating::stars).average().orElse(0.0));
     }
+
+    public Map<Long, Double> averageScores(List<Rating> ratings) {
+        return ratings.stream()
+                .collect(Collectors.groupingBy(Rating::mediaId,
+                        Collectors.collectingAndThen(
+                                Collectors.toList(),
+                                MediaAssembler::averageScore)));
+    }
 }

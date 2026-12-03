@@ -1,10 +1,13 @@
 package at.technikum.mrp.service;
 
+import at.technikum.mrp.domain.MediaFilter;
 import at.technikum.mrp.domain.User;
 import at.technikum.mrp.dto.MediaDetailResponse;
 import at.technikum.mrp.dto.MediaInput;
 import at.technikum.mrp.dto.MediaSummaryResponse;
+import at.technikum.mrp.testutil.InMemoryFavoriteRepository;
 import at.technikum.mrp.testutil.InMemoryMediaRepository;
+import at.technikum.mrp.testutil.InMemoryRatingRepository;
 import at.technikum.mrp.testutil.InMemoryUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +23,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MediaServiceTest {
     private InMemoryUserRepository users;
     private InMemoryMediaRepository mediaRepository;
+    private InMemoryRatingRepository ratings;
+    private InMemoryFavoriteRepository favorites;
     private MediaService service;
     private User alice;
     private User bob;
@@ -28,7 +33,9 @@ class MediaServiceTest {
     void setUp() {
         users = new InMemoryUserRepository();
         mediaRepository = new InMemoryMediaRepository();
-        service = new MediaService(mediaRepository, users, new MediaAssembler());
+        ratings = new InMemoryRatingRepository();
+        favorites = new InMemoryFavoriteRepository();
+        service = new MediaService(mediaRepository, ratings, favorites, users, new MediaAssembler());
         alice = users.seed("alice");
         bob = users.seed("bob");
     }
@@ -171,7 +178,7 @@ class MediaServiceTest {
         create("Inception", "movie", 2010, 12, List.of("sci-fi"));
         create("Interstellar", "movie", 2014, 12, List.of("sci-fi"));
 
-        List<MediaSummaryResponse> summaries = service.list();
+        List<MediaSummaryResponse> summaries = service.search(MediaFilter.empty(), alice.id());
 
         assertEquals(List.of("Inception", "Interstellar"),
                 summaries.stream().map(MediaSummaryResponse::title).toList());

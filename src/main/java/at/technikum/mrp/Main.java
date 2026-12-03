@@ -52,7 +52,8 @@ public final class Main {
         TokenService tokenService = new TokenService(tokenRepository, config.tokenTtl());
         AuthService authService = new AuthService(userRepository, passwordHasher, tokenService);
         AuthController authController = new AuthController(authService);
-        MediaService mediaService = new MediaService(mediaRepository, userRepository, new MediaAssembler());
+        MediaService mediaService = new MediaService(mediaRepository, ratingRepository, favoriteRepository,
+                userRepository, new MediaAssembler());
         RatingService ratingService = new RatingService(mediaRepository, ratingRepository, new MediaAssembler());
         UserService userService = new UserService(userRepository, ratingRepository, favoriteRepository, mediaRepository);
         FavoriteService favoriteService = new FavoriteService(mediaRepository, favoriteRepository,

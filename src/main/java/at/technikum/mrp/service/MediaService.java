@@ -1,19 +1,27 @@
 package at.technikum.mrp.service;
 
+import at.technikum.mrp.domain.Favorite;
 import at.technikum.mrp.domain.MediaEntry;
+import at.technikum.mrp.domain.MediaFilter;
 import at.technikum.mrp.domain.MediaType;
+import at.technikum.mrp.domain.Rating;
+import at.technikum.mrp.domain.SortBy;
 import at.technikum.mrp.domain.User;
 import at.technikum.mrp.dto.MediaDetailResponse;
 import at.technikum.mrp.dto.MediaInput;
 import at.technikum.mrp.dto.MediaSummaryResponse;
+import at.technikum.mrp.persistence.FavoriteRepository;
 import at.technikum.mrp.persistence.MediaRepository;
+import at.technikum.mrp.persistence.RatingRepository;
 import at.technikum.mrp.persistence.UserRepository;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public final class MediaService {
@@ -23,11 +31,19 @@ public final class MediaService {
     private static final int MAX_GENRE_LENGTH = 80;
 
     private final MediaRepository media;
+    private final RatingRepository ratings;
+    private final FavoriteRepository favorites;
     private final UserRepository users;
     private final MediaAssembler assembler;
 
-    public MediaService(MediaRepository media, UserRepository users, MediaAssembler assembler) {
+    public MediaService(MediaRepository media,
+                        RatingRepository ratings,
+                        FavoriteRepository favorites,
+                        UserRepository users,
+                        MediaAssembler assembler) {
         this.media = media;
+        this.ratings = ratings;
+        this.favorites = favorites;
         this.users = users;
         this.assembler = assembler;
     }
@@ -81,8 +97,84 @@ public final class MediaService {
         media.delete(mediaId);
     }
 
-    public List<MediaSummaryResponse> list() {
-        return media.findAll().stream().map(assembler::summary).toList();
+    public List<MediaSummaryResponse> search(MediaFilter filter, long viewerId) {
+        MediaFilter actual = filter == null ? MediaFilter.empty() : filter;
+        validateFilter(actual);
+
+        List<MediaEntry> allMedia = media.findAll();
+        List<Rating> allRatings = ratings.findAll();
+        List<Favorite> allFavorites = favorites.findAll();
+        Map<Long, Double> averages = assembler.averageScores(allRatings);
+
+        List<MediaEntry> filtered = new ArrayList<>();
+        for (MediaEntry entry : allMedia) {
+            if (matches(entry, actual, averages)) {
+                filtered.add(entry);
+            }
+        }
+        filtered.sort(comparator(actual.sortBy(), averages));
+        return assembler.summaries(filtered, allRatings, allFavorites, viewerId);
+    }
+
+    private boolean matches(MediaEntry entry, MediaFilter filter, Map<Long, Double> averages) {
+        if (filter.title() != null
+                && !entry.title().toLowerCase(Locale.ROOT)
+                .contains(filter.title().trim().toLowerCase(Locale.ROOT))) {
+            return false;
+        }
+        if (filter.genre() != null
+                && entry.genres().stream().noneMatch(genre -> genre.equalsIgnoreCase(filter.genre().trim()))) {
+            return false;
+        }
+        if (filter.mediaType() != null && entry.mediaType() != filter.mediaType()) {
+            return false;
+        }
+        if (filter.releaseYear() != null && entry.releaseYear() != filter.releaseYear()) {
+            return false;
+        }
+        if (filter.ageRestriction() != null && entry.ageRestriction() != filter.ageRestriction()) {
+            return false;
+        }
+        if (filter.minRating() != null && filter.minRating() > 0
+                && averages.getOrDefault(entry.id(), 0.0) < filter.minRating()) {
+            return false;
+        }
+        return true;
+    }
+
+    private Comparator<MediaEntry> comparator(SortBy sortBy, Map<Long, Double> averages) {
+        SortBy actual = sortBy == null ? SortBy.TITLE : sortBy;
+        Comparator<MediaEntry> byTitle =
+                Comparator.comparing(MediaEntry::title, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparingLong(MediaEntry::id);
+        return switch (actual) {
+            case TITLE -> byTitle;
+            case YEAR -> Comparator.comparingInt(MediaEntry::releaseYear).reversed().thenComparing(byTitle);
+            case SCORE -> Comparator.comparingDouble(
+                            (MediaEntry entry) -> averages.getOrDefault(entry.id(), 0.0))
+                    .reversed()
+                    .thenComparing(byTitle);
+        };
+    }
+
+    private void validateFilter(MediaFilter filter) {
+        if (filter.title() != null && filter.title().trim().length() > MAX_TITLE_LENGTH) {
+            throw new ValidationException("Title filter is too long");
+        }
+        if (filter.genre() != null && filter.genre().trim().length() > MAX_GENRE_LENGTH) {
+            throw new ValidationException("Genre filter is too long");
+        }
+        if (filter.releaseYear() != null
+                && (filter.releaseYear() < 1888 || filter.releaseYear() > 2200)) {
+            throw new ValidationException("Release year must be between 1888 and 2200");
+        }
+        if (filter.ageRestriction() != null
+                && (filter.ageRestriction() < 0 || filter.ageRestriction() > 21)) {
+            throw new ValidationException("Age restriction must be between 0 and 21");
+        }
+        if (filter.minRating() != null && (filter.minRating() < 0 || filter.minRating() > 5)) {
+            throw new ValidationException("Minimum rating must be between 0 and 5");
+        }
     }
 
     private MediaEntry requireMedia(long mediaId) {
