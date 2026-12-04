@@ -66,6 +66,11 @@ class MediaSearchTest {
     }
 
     @Test
+    void genreFilterExcludesMediaWithoutThatGenre() {
+        assertEquals(List.of("The Office"), titles(search(filterGenre("comedy"))));
+    }
+
+    @Test
     void filtersByMediaType() {
         assertEquals(List.of("The Office"), titles(search(filter(MediaType.SERIES, null, null, null))));
         assertEquals(List.of("Doom"), titles(search(filter(MediaType.GAME, null, null, null))));
