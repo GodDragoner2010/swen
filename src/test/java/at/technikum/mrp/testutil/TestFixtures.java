@@ -2,6 +2,7 @@ package at.technikum.mrp.testutil;
 
 import at.technikum.mrp.domain.MediaEntry;
 import at.technikum.mrp.domain.MediaType;
+import at.technikum.mrp.domain.Rating;
 import at.technikum.mrp.domain.User;
 
 import java.time.Instant;
@@ -35,6 +36,25 @@ public final class TestFixtures {
                 creatorId,
                 "creator" + creatorId,
                 NOW
+        );
+    }
+
+    public static Rating rating(long id,
+                                long userId,
+                                long mediaId,
+                                int stars,
+                                String comment,
+                                boolean confirmed) {
+        return new Rating(
+                id,
+                userId,
+                mediaId,
+                stars,
+                comment,
+                comment == null || confirmed,
+                NOW,
+                NOW,
+                0
         );
     }
 }

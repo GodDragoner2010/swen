@@ -4,6 +4,7 @@ import at.technikum.mrp.domain.Rating;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface RatingRepository {
     Rating create(Rating rating);
@@ -25,4 +26,6 @@ public interface RatingRepository {
     boolean addLike(long ratingId, long userId);
 
     void delete(long id);
+
+    Set<Long> ratedMediaIdsByUser(long userId);
 }

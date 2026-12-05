@@ -9,6 +9,7 @@ import at.technikum.mrp.service.FavoriteService;
 import at.technikum.mrp.service.MediaAssembler;
 import at.technikum.mrp.service.Pbkdf2PasswordHasher;
 import at.technikum.mrp.service.RatingService;
+import at.technikum.mrp.service.RecommendationService;
 import at.technikum.mrp.service.TokenService;
 import at.technikum.mrp.service.UserService;
 import at.technikum.mrp.testutil.InMemoryFavoriteRepository;
@@ -63,7 +64,8 @@ class UserControllerRatingsTest {
         UserService userService = new UserService(users, ratings, favorites, media);
         RatingService ratingService = new RatingService(media, ratings, assembler);
         FavoriteService favoriteService = new FavoriteService(media, favorites, ratings, assembler);
-        UserController userController = new UserController(userService, ratingService, favoriteService);
+        UserController userController = new UserController(userService, ratingService, favoriteService,
+                new RecommendationService(media, ratings, favorites, users, assembler));
 
         TestClock clock = new TestClock(Instant.parse("2026-01-15T10:00:00Z"));
         TokenService tokenService = new TokenService(new InMemoryTokenRepository(), Duration.ofHours(1), clock);

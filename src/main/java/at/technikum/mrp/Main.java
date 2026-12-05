@@ -27,6 +27,7 @@ import at.technikum.mrp.service.MediaService;
 import at.technikum.mrp.service.PasswordHasher;
 import at.technikum.mrp.service.Pbkdf2PasswordHasher;
 import at.technikum.mrp.service.RatingService;
+import at.technikum.mrp.service.RecommendationService;
 import at.technikum.mrp.service.TokenService;
 import at.technikum.mrp.service.UserService;
 
@@ -58,9 +59,12 @@ public final class Main {
         UserService userService = new UserService(userRepository, ratingRepository, favoriteRepository, mediaRepository);
         FavoriteService favoriteService = new FavoriteService(mediaRepository, favoriteRepository,
                 ratingRepository, new MediaAssembler());
+        RecommendationService recommendationService = new RecommendationService(mediaRepository, ratingRepository,
+                favoriteRepository, userRepository, new MediaAssembler());
         MediaController mediaController = new MediaController(mediaService, ratingService, favoriteService);
         RatingController ratingController = new RatingController(ratingService);
-        UserController userController = new UserController(userService, ratingService, favoriteService);
+        UserController userController = new UserController(userService, ratingService, favoriteService,
+                recommendationService);
 
         Router router = new Router();
         router.add("GET", "/api/health", Router.Access.PUBLIC, new HealthController()::health);
@@ -78,6 +82,8 @@ public final class Main {
         router.add("PUT", "/api/users/{userId}/profile", Router.Access.PROTECTED, userController::updateProfile);
         router.add("GET", "/api/users/{userId}/ratings", Router.Access.PROTECTED, userController::ratings);
         router.add("GET", "/api/users/{userId}/favorites", Router.Access.PROTECTED, userController::favorites);
+        router.add("GET", "/api/users/{userId}/recommendations", Router.Access.PROTECTED,
+                userController::recommendations);
         router.add("PUT", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::update);
         router.add("DELETE", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::delete);
         router.add("POST", "/api/ratings/{ratingId}/confirm", Router.Access.PROTECTED, ratingController::confirm);

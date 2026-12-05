@@ -69,4 +69,15 @@ public final class InMemoryRatingRepository implements RatingRepository {
     public void update(Rating rating) {
         byId.put(rating.id(), rating);
     }
+
+    @Override
+    public Set<Long> ratedMediaIdsByUser(long userId) {
+        Set<Long> result = new HashSet<>();
+        for (Rating rating : byId.values()) {
+            if (rating.userId() == userId) {
+                result.add(rating.mediaId());
+            }
+        }
+        return result;
+    }
 }

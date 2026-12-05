@@ -9,8 +9,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public final class JdbcRatingRepository implements RatingRepository {
     private static final String SELECT_RATING = """
@@ -151,6 +153,23 @@ public final class JdbcRatingRepository implements RatingRepository {
                 statement.setLong(2, mediaId);
                 try (ResultSet result = statement.executeQuery()) {
                     return result.next() ? Optional.of(map(result)) : Optional.empty();
+                }
+            }
+        });
+    }
+
+    @Override
+    public Set<Long> ratedMediaIdsByUser(long userId) {
+        return database.read(connection -> {
+            String sql = "SELECT media_id FROM ratings WHERE user_id = ?";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setLong(1, userId);
+                try (ResultSet result = statement.executeQuery()) {
+                    Set<Long> ids = new HashSet<>();
+                    while (result.next()) {
+                        ids.add(result.getLong(1));
+                    }
+                    return ids;
                 }
             }
         });
