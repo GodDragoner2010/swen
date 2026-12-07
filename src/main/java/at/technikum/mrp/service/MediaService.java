@@ -122,6 +122,10 @@ public final class MediaService {
                 .contains(filter.title().trim().toLowerCase(Locale.ROOT))) {
             return false;
         }
+        if (filter.genre() != null
+                && entry.genres().stream().noneMatch(genre -> genre.equalsIgnoreCase(filter.genre().trim()))) {
+            return false;
+        }
         if (filter.mediaType() != null && entry.mediaType() != filter.mediaType()) {
             return false;
         }
