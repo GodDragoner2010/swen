@@ -2,6 +2,7 @@ package at.technikum.mrp.persistence;
 
 import at.technikum.mrp.domain.User;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface UserRepository {
@@ -14,4 +15,6 @@ public interface UserRepository {
     boolean existsByUsername(String username);
 
     void updateProfile(long id, String email, String favoriteGenre);
+
+    List<User> findAll();
 }

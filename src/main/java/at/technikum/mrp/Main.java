@@ -5,6 +5,7 @@ import at.technikum.mrp.http.ApiServer;
 import at.technikum.mrp.http.Router;
 import at.technikum.mrp.http.controller.AuthController;
 import at.technikum.mrp.http.controller.HealthController;
+import at.technikum.mrp.http.controller.LeaderboardController;
 import at.technikum.mrp.http.controller.MediaController;
 import at.technikum.mrp.http.controller.RatingController;
 import at.technikum.mrp.http.controller.UserController;
@@ -22,6 +23,7 @@ import at.technikum.mrp.persistence.jdbc.JdbcTokenRepository;
 import at.technikum.mrp.persistence.jdbc.JdbcUserRepository;
 import at.technikum.mrp.service.AuthService;
 import at.technikum.mrp.service.FavoriteService;
+import at.technikum.mrp.service.LeaderboardService;
 import at.technikum.mrp.service.MediaAssembler;
 import at.technikum.mrp.service.MediaService;
 import at.technikum.mrp.service.PasswordHasher;
@@ -61,10 +63,12 @@ public final class Main {
                 ratingRepository, new MediaAssembler());
         RecommendationService recommendationService = new RecommendationService(mediaRepository, ratingRepository,
                 favoriteRepository, userRepository, new MediaAssembler());
+        LeaderboardService leaderboardService = new LeaderboardService(userRepository, ratingRepository);
         MediaController mediaController = new MediaController(mediaService, ratingService, favoriteService);
         RatingController ratingController = new RatingController(ratingService);
         UserController userController = new UserController(userService, ratingService, favoriteService,
                 recommendationService);
+        LeaderboardController leaderboardController = new LeaderboardController(leaderboardService);
 
         Router router = new Router();
         router.add("GET", "/api/health", Router.Access.PUBLIC, new HealthController()::health);
@@ -88,6 +92,7 @@ public final class Main {
         router.add("DELETE", "/api/ratings/{ratingId}", Router.Access.PROTECTED, ratingController::delete);
         router.add("POST", "/api/ratings/{ratingId}/confirm", Router.Access.PROTECTED, ratingController::confirm);
         router.add("POST", "/api/ratings/{ratingId}/like", Router.Access.PROTECTED, ratingController::like);
+        router.add("GET", "/api/leaderboard", Router.Access.PUBLIC, leaderboardController::leaderboard);
 
         ApiServer server = new ApiServer(config.port(), router, authService);
         Runtime.getRuntime().addShutdownHook(new Thread(server::stop));

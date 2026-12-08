@@ -7,6 +7,8 @@ import at.technikum.mrp.persistence.UserRepository;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Timestamp;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 public final class JdbcUserRepository implements UserRepository {
@@ -104,6 +106,32 @@ public final class JdbcUserRepository implements UserRepository {
                 statement.executeUpdate();
             }
             return null;
+        });
+    }
+
+    @Override
+    public List<User> findAll() {
+        return database.read(connection -> {
+            List<User> users = new ArrayList<>();
+            String sql = """
+                    SELECT id, username, password_hash, password_salt, email, favorite_genre, created_at
+                    FROM users ORDER BY id
+                    """;
+            try (PreparedStatement statement = connection.prepareStatement(sql);
+                 ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    users.add(new User(
+                            result.getLong("id"),
+                            result.getString("username"),
+                            result.getString("password_hash"),
+                            result.getString("password_salt"),
+                            result.getString("email"),
+                            result.getString("favorite_genre"),
+                            result.getTimestamp("created_at").toInstant()
+                    ));
+                }
+            }
+            return users;
         });
     }
 

@@ -3,7 +3,9 @@ package at.technikum.mrp.testutil;
 import at.technikum.mrp.domain.User;
 import at.technikum.mrp.persistence.UserRepository;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -49,6 +51,11 @@ public final class InMemoryUserRepository implements UserRepository {
     @Override
     public boolean existsByUsername(String username) {
         return findByUsername(username).isPresent();
+    }
+
+    @Override
+    public List<User> findAll() {
+        return new ArrayList<>(byId.values());
     }
 
     public User seed(String username) {
