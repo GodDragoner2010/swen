@@ -208,6 +208,18 @@ class RatingServiceTest {
     }
 
     @Test
+    void updatingStarsWithUnchangedCommentKeepsItConfirmed() {
+        RatingResponse created = service.rate(bob.id(), arrival.id(), new RatingInput(5, "Great"));
+        service.confirm(bob.id(), created.id());
+
+        RatingResponse updated = service.update(bob.id(), created.id(), new RatingInput(4, "Great"));
+
+        assertEquals(4, updated.stars());
+        assertEquals("Great", updated.comment());
+        assertTrue(updated.commentConfirmed());
+    }
+
+    @Test
     void removingCommentMarksRatingAsConfirmed() {
         RatingResponse created = service.rate(bob.id(), arrival.id(), new RatingInput(5, "Great"));
 

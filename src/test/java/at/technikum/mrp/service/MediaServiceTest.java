@@ -186,6 +186,47 @@ class MediaServiceTest {
         assertFalse(mediaRepository.snapshot().isEmpty());
     }
 
+    @Test
+    void rejectsNullMediaInput() {
+        assertThrows(ValidationException.class, () -> service.create(alice.id(), null));
+    }
+
+    @Test
+    void rejectsBlankTitleAndTooLongDescription() {
+        assertThrows(ValidationException.class, () -> service.create(alice.id(), new MediaInput(
+                "   ", "desc", "movie", 2010, List.of("sci-fi"), 12)));
+        assertThrows(ValidationException.class, () -> service.create(alice.id(), new MediaInput(
+                "Inception", "x".repeat(2001), "movie", 2010, List.of("sci-fi"), 12)));
+    }
+
+    @Test
+    void rejectsMissingOrOutOfRangeAgeRestriction() {
+        assertThrows(ValidationException.class, () -> service.create(alice.id(), new MediaInput(
+                "Inception", "desc", "movie", 2010, List.of("sci-fi"), null)));
+        assertThrows(ValidationException.class, () -> service.create(alice.id(), new MediaInput(
+                "Inception", "desc", "movie", 2010, List.of("sci-fi"), 22)));
+    }
+
+    @Test
+    void rejectsOverlongGenre() {
+        assertThrows(ValidationException.class, () -> service.create(alice.id(), new MediaInput(
+                "Inception", "desc", "movie", 2010, List.of("x".repeat(81)), 12)));
+    }
+
+    @Test
+    void updatePreservesIdCreatorAndCreatedAt() {
+        MediaDetailResponse created = create("Inception", "movie", 2010, 12, List.of("sci-fi"));
+
+        MediaDetailResponse updated = service.update(alice.id(), created.id(),
+                new MediaInput("Renamed", "new", "series", 2011, List.of("drama"), 16));
+
+        assertEquals(created.id(), updated.id());
+        assertEquals(created.creatorId(), updated.creatorId());
+        assertEquals(created.creatorUsername(), updated.creatorUsername());
+        assertEquals(created.createdAt(), updated.createdAt());
+        assertEquals("series", updated.mediaType());
+    }
+
     private MediaDetailResponse create(String title,
                                         String type,
                                         int year,

@@ -186,6 +186,26 @@ class UserServiceTest {
                 999, 999, new ProfileUpdateRequest(null, null)));
     }
 
+    @Test
+    void profileIgnoresRatingsForMissingMediaWhenComputingFavoriteGenre() {
+        users.updateProfile(alice.id(), null, "horror");
+        ratings.create(rating(alice.id(), 999, 5, 2));
+
+        UserStatsResponse stats = service.getProfile(alice.id()).stats();
+
+        assertEquals(1, stats.totalRatings());
+        assertEquals(2, stats.likesReceived());
+        assertEquals("horror", stats.favoriteGenre());
+    }
+
+    @Test
+    void updateProfileRejectsEmailLongerThan200Characters() {
+        String tooLongEmail = "a".repeat(190) + "@example.com";
+
+        assertThrows(ValidationException.class, () -> service.updateProfile(
+                alice.id(), alice.id(), new ProfileUpdateRequest(tooLongEmail, null)));
+    }
+
     private Rating rating(long userId, long mediaId, int stars, int likeCount) {
         return new Rating(0, userId, mediaId, stars, null, true,
                 TestFixtures.NOW, TestFixtures.NOW, likeCount);

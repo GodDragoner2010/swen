@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FavoriteServiceTest {
     private InMemoryFavoriteRepository favorites;
     private InMemoryRatingRepository ratings;
+    private InMemoryMediaRepository media;
     private FavoriteService service;
     private User alice;
     private MediaEntry arrival;
@@ -35,7 +36,7 @@ class FavoriteServiceTest {
     @BeforeEach
     void setUp() {
         InMemoryUserRepository users = new InMemoryUserRepository();
-        InMemoryMediaRepository media = new InMemoryMediaRepository();
+        media = new InMemoryMediaRepository();
         ratings = new InMemoryRatingRepository();
         favorites = new InMemoryFavoriteRepository();
         service = new FavoriteService(media, favorites, ratings, new MediaAssembler());
@@ -117,5 +118,38 @@ class FavoriteServiceTest {
 
         assertEquals(3.0, summary.averageScore());
         assertEquals(2, summary.ratingCount());
+    }
+
+    @Test
+    void listSkipsFavoritesWhoseMediaWasDeleted() {
+        service.add(alice.id(), arrival.id());
+        service.add(alice.id(), comedy.id());
+        media.delete(arrival.id());
+
+        List<MediaSummaryResponse> result = service.list(alice.id());
+
+        assertEquals(1, result.size());
+        assertEquals(comedy.id(), result.get(0).id());
+    }
+
+    @Test
+    void addCountsFavoritesFromOtherUsers() {
+        favorites.add(42L, arrival.id());
+
+        MediaSummaryResponse summary = service.add(alice.id(), arrival.id());
+
+        assertEquals(2, summary.favoriteCount());
+        assertTrue(summary.favorite());
+    }
+
+    @Test
+    void removeOnlyAffectsTheRequestedUsersFavorite() {
+        favorites.add(42L, arrival.id());
+        service.add(alice.id(), arrival.id());
+
+        service.remove(alice.id(), arrival.id());
+
+        assertFalse(favorites.exists(alice.id(), arrival.id()));
+        assertTrue(favorites.exists(42L, arrival.id()));
     }
 }
